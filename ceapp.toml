@@ -1,0 +1,13 @@
+[app]
+name = "app.architect"
+version = "0.1.0"
+description = "One-call architecture scrutinizer and deployer cell: composes over ai.agy and agy.terminal underneath to spawn agy on any target app."
+kind = "function"
+repo = "~/dev/app-architect"
+provides = ["app.architect"]
+
+[launch]
+cmd = "app-architect serve"
+
+[depends]
+uses = ["ai.agy", "agy.terminal"]

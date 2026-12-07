@@ -1,0 +1,12 @@
+[package]
+name = "app-architect"
+version = "0.1.0"
+edition = "2021"
+description = "The app.architect cell: one-call architecture audit, backend/frontend rebuild, and deploy composing over ai.agy and agy.terminal"
+
+[dependencies]
+app-architect-api = { path = "../app-architect-api" }
+ce-wire = { git = "https://github.com/Leif-Rydenfalk/rust-stack", rev = "5225209", default-features = false, features = ["blocking-door"] }
+ce-gate = { git = "https://github.com/Leif-Rydenfalk/rust-stack", rev = "5225209" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"

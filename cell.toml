@@ -1,0 +1,28 @@
+[cell]
+api = "app.architect"
+kind = "function"
+crate = "app-architect"
+args = ["serve"]
+owner = "foreman/lead.tools"
+depends_on = ["ai.agy", "agy.terminal"]
+
+[launch]
+health = "HealthOp"
+start_timeout_ms = 5000
+restart_backoff_ms = [1000, 300000]
+
+[limits]
+disk_bytes = "256M"
+
+[stamp]
+id = "cell:app.architect"
+kind = "cell"
+path = "cell.toml"
+updated_at = "2026-12-07T09:05:00Z"
+version = "0.1"
+access = "internal"
+canonical_of = []
+duplicate_of = ""
+owner = "foreman/lead.tools"
+source_of_truth = "https://github.com/Leif-Rydenfalk/app-architect"
+stale_after = 180

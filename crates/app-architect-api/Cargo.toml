@@ -1,0 +1,8 @@
+[package]
+name = "app-architect-api"
+version = "0.1.0"
+edition = "2021"
+description = "Typed API of the app.architect cell: one-call application architecture scrutiny, backend/frontend refactor, and deployment via ai.agy + agy.terminal"
+
+[dependencies]
+ce-wire = { git = "https://github.com/Leif-Rydenfalk/rust-stack", rev = "5225209", default-features = false, features = ["codec"] }
