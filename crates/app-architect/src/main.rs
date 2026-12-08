@@ -1,4 +1,4 @@
-//! `app-architect`: Native `ce-net` cell (`serve`) and ergonomic CLI (`fix`, `list`).
+//! `app-architect`: Native `ce-net` cell (`serve`) and ergonomic CLI (`audit`, `fix`, `list`).
 use app_architect_api::*;
 use ce_wire::blocking::Server;
 use std::sync::Arc;
@@ -14,6 +14,7 @@ fn serve() -> Result<(), String> {
     let c_fix = Arc::clone(&cell);
     let c_list = Arc::clone(&cell);
     let c_get = Arc::clone(&cell);
+    let c_audit = Arc::clone(&cell);
 
     Server::<AppArchitect>::new(gate)
         .on::<HealthOp, _>(move |_: (), _| {
@@ -28,6 +29,7 @@ fn serve() -> Result<(), String> {
         .on::<FixArchitecture, _>(move |r: FixArchReq, _| Ok(c_fix.fix_architecture(r)))
         .on::<ListRuns, _>(move |_: (), _| Ok(c_list.list_runs()))
         .on::<GetRun, _>(move |r: GetRunReq, _| Ok(c_get.get_run(r)))
+        .on::<AuditCell, _>(move |r: AuditCellReq, _| Ok(c_audit.audit_cell(r)))
         .on::<CellSpawn, _>(|r: SpawnReq, _| {
             Ok(ce_wire::cellops::spawn(&r.node, r.n)
                 .map(|ids| SpawnResp { ids })
@@ -76,6 +78,42 @@ fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let r: Result<(), String> = match args.first().map(String::as_str) {
         Some("serve") => serve(),
+        Some("audit") => {
+            let rest = &args[1..];
+            let app_dir = rest
+                .first()
+                .filter(|s| !s.starts_with("--"))
+                .cloned()
+                .unwrap_or_else(|| flag_val(rest, "--dir"));
+            let cell = app_architect::Cell::new();
+            match cell.audit_cell(AuditCellReq { app_dir }) {
+                Ok(a) => {
+                    println!(
+                        "{}",
+                        serde_json::to_string_pretty(&serde_json::json!({
+                            "app_dir": a.app_dir,
+                            "repo_name": a.repo_name,
+                            "cell_api": a.cell_api,
+                            "score_pct": a.score_pct,
+                            "has_cell_toml": a.has_cell_toml,
+                            "has_ceapp_toml": a.has_ceapp_toml,
+                            "has_api_crate": a.has_api_crate,
+                            "has_ce_wire_api": a.has_ce_wire_api,
+                            "has_ce_gate": a.has_ce_gate,
+                            "has_cell_ops": a.has_cell_ops,
+                            "has_frontend": a.has_frontend,
+                            "has_typed_web_sdk": a.has_typed_web_sdk,
+                            "has_deploy_config": a.has_deploy_config,
+                            "in_cells_index": a.in_cells_index,
+                            "findings": a.findings,
+                        }))
+                        .unwrap()
+                    );
+                    Ok(())
+                }
+                Err(e) => Err(format!("{e:?}")),
+            }
+        }
         Some("fix") => {
             let rest = &args[1..];
             let app_dir = rest
@@ -99,7 +137,8 @@ fn main() {
                             "run_id": resp.run_id,
                             "app_dir": resp.app_dir,
                             "session_name": resp.session_name,
-                            "prompt": resp.prompt,
+                            "audit_score_pct": resp.audit_score_pct,
+                            "audit_findings": resp.audit_findings,
                             "ai_agy_session_id": resp.ai_agy_session_id,
                             "agy_terminal_ok": resp.agy_terminal_ok,
                             "agy_spawned": resp.agy_spawned,
@@ -122,8 +161,8 @@ fn main() {
                 Ok(runs) => {
                     for r in runs {
                         println!(
-                            "{} | {} | {} | spawned={} | dry_run={}",
-                            r.run_id, r.session_name, r.app_dir, r.agy_spawned, r.dry_run
+                            "{} | {} | score={}% | {} | spawned={} | dry_run={}",
+                            r.run_id, r.session_name, r.audit_score_pct, r.app_dir, r.agy_spawned, r.dry_run
                         );
                     }
                     Ok(())
@@ -132,7 +171,7 @@ fn main() {
             }
         }
         _ => Err(
-            "usage:\n  app-architect serve\n  app-architect fix <app_dir> [--name <slug>] [--on <node>] [--extra <ctx>] [--dry-run]\n  app-architect list"
+            "usage:\n  app-architect serve\n  app-architect audit <app_dir>\n  app-architect fix <app_dir> [--name <slug>] [--on <node>] [--extra <ctx>] [--dry-run]\n  app-architect list"
                 .into(),
         ),
     };
